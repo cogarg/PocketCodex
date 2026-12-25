@@ -13,21 +13,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check that the tag matches the addon version
+      - name: Read the addon name and version
         run: |
-          version=$(sed -n 's/^## Version: *//p' PocketCodex.toc | tr -d '\r')
+          addon=$(basename *.toc .toc)
+          version=$(sed -n 's/^## Version: *//p' "$addon.toc" | tr -d '\r')
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match version $version in PocketCodex.toc"
+            echo "Tag $GITHUB_REF_NAME does not match version $version in $addon.toc"
             exit 1
           fi
+          echo "ADDON=$addon" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
 
-      - name: Build the zip
-        run: git archive --format=zip --prefix=PocketCodex/ --output=PocketCodex.zip HEAD
+      # The same zip under two names: a fixed one for permanent links, and one with the version.
+      - name: Build the zips
+        run: |
+          git archive --format=zip --prefix="$ADDON/" --output="$ADDON.zip" HEAD
+          cp "$ADDON.zip" "$ADDON-$VERSION.zip"
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "$GITHUB_REF_NAME" PocketCodex.zip --verify-tag
-          --title "Pocket Codex ${GITHUB_REF_NAME#v}"
-          --notes "Extract PocketCodex.zip into your game's Interface/AddOns folder, then restart the game."
+          gh release create "$GITHUB_REF_NAME" "$ADDON.zip" "$ADDON-$VERSION.zip" --verify-tag
+          --title "$ADDON $VERSION"
+          --notes "Extract the zip into your game's Interface/AddOns folder, then restart the game. Both zips are the same."
