@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches the addon version
+        run: |
+          version=$(sed -n 's/^## Version: *//p' PocketCodex.toc | tr -d '\r')
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $version in PocketCodex.toc"
+            exit 1
+          fi
+
+      - name: Build the zip
+        run: git archive --format=zip --prefix=PocketCodex/ --output=PocketCodex.zip HEAD
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" PocketCodex.zip --verify-tag
+          --title "Pocket Codex ${GITHUB_REF_NAME#v}"
+          --notes "Extract PocketCodex.zip into your game's Interface/AddOns folder, then restart the game."

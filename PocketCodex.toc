@@ -1,0 +1,9 @@
+## Interface: 30300
+## Title: Pocket Codex
+## Notes: Read the Codex of Legends anywhere. Click the book once to save it, then use the minimap button or type /codex.
+## Version: 1.4
+## SavedVariables: PocketCodexDB, PocketCodexSettings
+
+PocketCodex.lua
+Minimap.lua
+Mini.lua
